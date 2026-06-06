@@ -1,0 +1,610 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>La Pizzeri­a P2P - El Dilema del Almuerzo</title>
+    <script src="https://cdn.jsdelivr.net/gh/chr15m/bugout/bugout.min.js"></script>
+    <style>
+        :root {
+            --bg-dark: #0f172a;
+            --bg-card: #1e293b;
+            --primary: #ea580c;
+            --primary-hover: #c2410c;
+            --pizza-cheese: #f59e0b;
+            --pizza-crust: #b45309;
+            --pizza-pepperoni: #dc2626;
+            --success: #10b981;
+            --danger: #ef4444;
+            --text: #f8fafc;
+            --muted: #94a3b8;
+            --gold: #fbbf24;
+        }
+
+        body {
+            font-family: 'Segoe UI', system-ui, sans-serif;
+            background-color: var(--bg-dark);
+            color: var(--text);
+            margin: 0;
+            padding: 15px;
+        }
+
+        .contenedor { max-width: 1100px; margin: 0 auto; }
+        .oculto { display: none !important; }
+        
+        header {
+            background-color: var(--bg-card);
+            padding: 12px;
+            border-radius: 12px;
+            text-align: center;
+            border-bottom: 4px solid var(--primary);
+            margin-bottom: 15px;
+        }
+
+        h1 { margin: 0; color: var(--primary); font-size: 1.4rem; text-transform: uppercase; }
+        .grid-proyector { display: grid; grid-template-columns: 1fr 360px; gap: 20px; }
+        .panel { background-color: var(--bg-card); padding: 20px; border-radius: 12px; box-shadow: 0 4px 6px rgba(0,0,0,0.2); margin-bottom: 15px; }
+
+        /* DISEÑO GRAFICO DE LA PIZZA COMPARTIDA */
+        .caja-pizza {
+            width: 260px;
+            height: 260px;
+            background-color: #334155;
+            border: 8px solid #78350f;
+            border-radius: 50%;
+            margin: 15px auto;
+            position: relative;
+            box-shadow: inset 0 0 15px rgba(0,0,0,0.6);
+        }
+
+        .mini-caja-pizza {
+            width: 140px;
+            height: 140px;
+            background-color: #334155;
+            border: 4px solid #78350f;
+            border-radius: 50%;
+            margin: 10px auto;
+            position: relative;
+        }
+
+        .porcion {
+            position: absolute;
+            width: 0;
+            height: 0;
+            border-left: 12px solid transparent;
+            border-right: 12px solid transparent;
+            border-top: 130px solid var(--pizza-cheese);
+            left: 118px;
+            top: 0;
+            transform-origin: 12px 130px;
+            transition: all 0.4s ease;
+        }
+
+        .mini-porcion {
+            position: absolute;
+            width: 0;
+            height: 0;
+            border-left: 7px solid transparent;
+            border-right: 7px solid transparent;
+            border-top: 70px solid var(--pizza-cheese);
+            left: 63px;
+            top: 0;
+            transform-origin: 7px 70px;
+            transition: all 0.4s ease;
+        }
+
+        /* Pepperonis y bordes crujientes */
+        .porcion::before { content: ''; position: absolute; top: -130px; left: -12px; width: 24px; height: 12px; background-color: var(--pizza-crust); border-radius: 4px 4px 0 0; }
+        .porcion::after { content: ''; position: absolute; top: -90px; left: -4px; width: 8px; height: 8px; background-color: var(--pizza-pepperoni); border-radius: 50%; }
+        
+        .mini-porcion::before { content: ''; position: absolute; top: -70px; left: -7px; width: 14px; height: 7px; background-color: var(--pizza-crust); border-radius: 3px 3px 0 0; }
+
+        .devorada { border-top-color: transparent !important; opacity: 0; pointer-events: none; }
+
+        /* Estructuras de Listas y Tablas */
+        .lista-usuarios { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; }
+        .badge-usuario { background-color: #334155; padding: 5px 10px; border-radius: 20px; font-size: 0.8rem; border: 1px solid #475569; }
+        .badge-usuario span { color: var(--primary); font-weight: bold; margin-left: 4px; }
+
+        table { width: 100%; border-collapse: collapse; margin-top: 10px; }
+        th, td { padding: 8px; text-align: left; border-bottom: 1px solid #334155; font-size: 0.9rem; }
+        th { color: var(--primary); font-size: 0.75rem; text-transform: uppercase; }
+
+        /* Seccion de Chat */
+        .seccion-chat { display: flex; flex-direction: column; height: 240px; background-color: #0f172a; border-radius: 8px; padding: 10px; border: 1px solid #334155; }
+        .mensajes-chat { flex-grow: 1; overflow-y: auto; font-size: 0.85rem; margin-bottom: 8px; display: flex; flex-direction: column; gap: 4px; }
+        .msg { background-color: #1e293b; padding: 5px 8px; border-radius: 6px; }
+        .msg .autor { color: var(--primary); font-weight: bold; }
+        .input-chat-container { display: flex; gap: 5px; }
+        .input-chat-container input { flex-grow: 1; padding: 8px; background: #020617; border: 1px solid #334155; color: white; border-radius: 4px; font-size: 0.9rem; }
+
+        /* Formularios y Botones */
+        .form-control { width: 100%; box-sizing: border-box; padding: 10px; background-color: #020617; border: 1px solid #334155; color: white; border-radius: 6px; margin-bottom: 12px; font-size: 0.95rem; }
+        .btn { background-color: var(--primary); color: white; border: none; padding: 10px 15px; border-radius: 6px; font-weight: bold; cursor: pointer; width: 100%; text-transform: uppercase; font-size: 0.9rem; }
+        .btn:hover { background-color: var(--primary-hover); }
+        .btn:disabled { background-color: #475569; cursor: not-allowed; }
+        .btn-voto { padding: 16px; font-size: 1rem; margin-bottom: 8px; }
+        .btn-justo { background-color: var(--success); }
+        .btn-mas { background-color: var(--danger); }
+    </style>
+</head>
+<body>
+
+    <div class="contenedor">
+        <header>
+            <h1 id="txt-encabezado">LA GRAN PIZZERIA: RED DE DECISIONES COGNITIVAS</h1>
+            <div id="subtitulo-ronda">Iniciando protocolo de interconexion...</div>
+        </header>
+
+        <main id="vista-proyector" class="oculto">
+            <div class="grid-proyector">
+                <div>
+                    <div class="panel" style="text-align: center;">
+                        <h2>Estado Central del Inventario</h2>
+                        <div class="caja-pizza" id="pizza-proyector-objetos"></div>
+                        <div id="texto-porciones-proyector" style="font-size: 1.1rem; font-weight: bold; color: var(--gold);">35 / 35 Porciones Disponibles</div>
+                        
+                        <div id="grupos-creados-info" style="margin: 8px 0; font-size: 0.85rem; color: var(--muted);">
+                            Mesas configuradas en la sala: <span id="nombres-grupos-visibles" style="color:white; font-weight:bold;">Ninguna</span> (Maximo 5)
+                        </div>
+
+                        <div id="dilema-exposicion" style="margin-top: 12px; background: #0f172a; padding: 12px; border-radius: 6px; text-align: left; border-left: 4px solid var(--primary); font-size: 0.9rem;">
+                            <strong>Fase de Registro Activa.</strong> Comparte el enlace limpio con los 25 comensales. Deben digitar el codigo de verificacion para unirse o crear una mesa (Maximo 5).
+                        </div>
+                        <div style="margin-top: 12px;">
+                            <button class="btn" id="btn-avanzar-ronda" onclick="controlarFasesServidor()" disabled>Esperando Conexiones...</button>
+                        </div>
+                    </div>
+
+                    <div class="panel">
+                        <h2>Monitoreo de Mesas Activas (<span id="total-votos-recibidos">0</span> Votos Procesados)</h2>
+                        <table>
+                            <thead>
+                                <tr><th>Nombre de la Mesa (Grupo)</th><th>Integrantes en la Mesa</th><th>Estado de Decision</th></tr>
+                            </thead>
+                            <tbody id="tabla-grupos-proyector">
+                                <tr><td colspan="3" style="color: var(--muted); text-align: center;">Ninguna mesa estructurada en la red.</td></tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+
+                <div style="display: flex; flex-direction: column; gap: 10px;">
+                    <div class="panel">
+                        <h3>Comensales en la Sala (<span id="contador-registro-vivo">0</span>)</h3>
+                        <div class="lista-usuarios" id="contenedor-badges-comensales"></div>
+                    </div>
+
+                    <div class="panel">
+                        <h3>Chat Global del Servidor</h3>
+                        <div class="seccion-chat">
+                            <div class="mensajes-chat" id="caja-mensajes-proyector"></div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </main>
+
+
+        <main id="vista-celular" class="oculto">
+            
+            <div id="cel-login" class="panel">
+                <h2>Acceso Segurizado al Juego</h2>
+                <p style="color: var(--muted); font-size: 0.9rem;">Digita las credenciales del salon provistas por el administrador:</p>
+                <input type="text" id="input-codigo-sala" class="form-control" placeholder="Codigo de Entrada (Ej: SENA2026)">
+                <button class="btn" onclick="verificarCodigoEntrada()">Verificar Conexion</button>
+            </div>
+
+            <div id="cel-registro" class="panel oculto">
+                <h2>Configuracion de Perfil</h2>
+                <p style="color: var(--muted); font-size: 0.9rem;">Define tu nombre y la mesa donde te ubicaras (Maximo 5 grupos en el salon):</p>
+                <label style="font-size: 0.85rem; color: var(--gold);">Tu Nombre y Apellido:</label>
+                <input type="text" id="input-nombre-usuario" class="form-control" placeholder="Ej: Carlos Mendoza">
+                
+                <label style="font-size: 0.85rem; color: var(--gold);">Nombre de la Mesa / Grupo:</label>
+                <input type="text" id="input-nombre-grupo" class="form-control" placeholder="Ej: Mesa Tecnologos / Grupo Alfa">
+                
+                <button class="btn" onclick="enviarRegistroServidor()">Vincularme a la Mesa</button>
+            </div>
+
+            <div id="cel-consola" class="panel oculto">
+                <div style="background: #0f172a; padding: 10px; border-radius: 8px; text-align: center; margin-bottom: 12px;">
+                    <span style="font-size: 0.85rem; color: var(--muted); font-weight: bold;">PIZZA DEL SALON EN TIEMPO REAL</span>
+                    <div class="mini-caja-pizza" id="mini-pizza-objetos"></div>
+                    <div id="mini-texto-porciones" style="font-size: 0.85rem; font-weight: bold; color: var(--primary);">35 / 35 Porciones</div>
+                </div>
+
+                <div id="perfil-fijado-banner" style="background: #1e293b; padding: 8px; border-radius: 6px; font-size: 0.8rem; margin-bottom: 12px; color: var(--muted); border: 1px solid #334155;"></div>
+                
+                <div id="contenedor-espera-celular" style="text-align: center; padding: 15px 0;">
+                    <h3>Sincronizado con el Servidor</h3>
+                    <p style="color: var(--muted); font-size: 0.85rem;">Espera a que el administrador abra la ronda en la pantalla gigante. Debate con tu grupo o usa el chat de abajo.</p>
+                </div>
+
+                <div id="contenedor-votos-celular" class="oculto">
+                    <h3 style="color: var(--gold); text-align: center; margin: 5px 0;">¡Votacion Desbloqueada!</h3>
+                    <p style="font-size: 0.85rem; text-align: center; color: #cbd5e1;">Tu eleccion individual promediara la accion final de tu mesa:</p>
+                    <button class="btn btn-voto btn-justo" id="btn-voto-j" onclick="ejecutarVotoEstudiante('J')">Ser Justo (Gastar 5 Porciones)</button>
+                    <button class="btn btn-voto btn-mas" id="btn-voto-m" onclick="ejecutarVotoEstudiante('M')">Comer de Mas (Gastar 8 Porciones)</button>
+                    <div id="txt-voto-confirmado" class="oculto" style="color: var(--success); font-weight: bold; text-align: center; font-size: 0.9rem;">Tu voto ha sido procesado por el nodo central.</div>
+                </div>
+
+                <hr style="border-color: #334155; margin: 15px 0;">
+                
+                <h3>Chat Abierto del Ecosistema</h3>
+                <div class="seccion-chat">
+                    <div class="mensajes-chat" id="caja-mensajes-celular"></div>
+                    <div class="input-chat-container">
+                        <input type="text" id="msg-texto-celular" placeholder="Escribe un mensaje al salon...">
+                        <button class="btn" style="width: auto; padding: 0 12px;" onclick="enviarMensajeChat()">Enviar</button>
+                    </div>
+                </div>
+            </div>
+        </main>
+    </div>
+
+    <script>
+        const canalP2PClave = "sena_pizza_dilemma_2026_p2p_swarm_system";
+        let bgt = null;
+
+        // Estado global del Servidor
+        let porcionesPizza = 35;
+        let faseActual = 0; 
+        let listaEstudiantes = []; 
+        let gruposRegistrados = {}; 
+
+        // Datos locales
+        let miIdentidad = { id: Math.random().toString(36).substring(2, 9), nombre: "", grupo: "" };
+        let esProyector = false;
+
+        const CODIGO_VALIDACION_SALA = "SENA2026";
+
+        window.onload = function() {
+            // DETECCION DE PANTALLA INTELIGENTE POR URL PARAMS (SOLUCION FINAL)
+            const parametrosURL = new URLSearchParams(window.location.search);
+            const modoModificado = parametrosURL.get('modo');
+
+            if (modoModificado === 'proyector') {
+                esProyector = true;
+                document.getElementById("vista-proyector").classList.remove("oculto");
+                document.getElementById("subtitulo-ronda").innerText = "MODO ADMINISTRADOR (PROYECTOR) | Codigo: " + CODIGO_VALIDACION_SALA;
+                inicializarRedP2P(true);
+                generarPizzaGrafica("pizza-proyector-objetos", "porcion", 35);
+            } else {
+                esProyector = false;
+                document.getElementById("vista-celular").classList.remove("oculto");
+                document.getElementById("subtitulo-ronda").innerText = "CONSOLA DE COMENSAL SIMULADO";
+                inicializarRedP2P(false);
+                generarPizzaGrafica("mini-pizza-objetos", "mini-porcion", 70);
+            }
+        };
+
+        function inicializarRedP2P(isHost) {
+            bgt = new Bugout(canalP2PClave);
+            bgt.on("message", function(address, paquete) {
+                if (typeof paquete === "object") {
+                    if (isHost) {
+                        procesarMensajeEnServidor(address, paquete);
+                    } else {
+                        procesarMensajeEnCelular(address, paquete);
+                    }
+                }
+            });
+        }
+
+        // ================= LOGICA DE JUGADORES (CELULAR / PC PORTATIL) =================
+        function verificarCodigoEntrada() {
+            let cod = document.getElementById("input-codigo-sala").value.trim();
+            if (cod === CODIGO_VALIDACION_SALA) {
+                document.getElementById("cel-login").classList.add("oculto");
+                document.getElementById("cel-registro").classList.remove("oculto");
+            } else {
+                alert("Codigo incorrecto. Solicitaselo al administrador del proyector.");
+            }
+        }
+
+        function enviarRegistroServidor() {
+            let nom = document.getElementById("input-nombre-usuario").value.trim();
+            let grp = document.getElementById("input-nombre-grupo").value.trim().toUpperCase();
+
+            if (!nom || !grp) {
+                alert("Por favor rellena todos los campos.");
+                return;
+            }
+
+            miIdentidad.nombre = nom;
+            miIdentidad.grupo = grp;
+
+            bgt.send({ tipo: "PETICION_REGISTRO", id: miIdentidad.id, nombre: nom, grupo: grp });
+        }
+
+        function ejecutarVotoEstudiante(tipo) {
+            bgt.send({ tipo: "VOTO", id: miIdentidad.id, voto: tipo });
+            document.getElementById("btn-voto-j").disabled = true;
+            document.getElementById("btn-voto-m").disabled = true;
+            document.getElementById("txt-voto-confirmado").classList.remove("oculto");
+        }
+
+        function enviarMensajeChat() {
+            let input = document.getElementById("msg-texto-celular");
+            let texto = input.value.trim();
+            if (!texto) return;
+
+            bgt.send({ tipo: "CHAT", autor: miIdentidad.nombre || "Anonimo", texto: texto });
+            input.value = "";
+        }
+
+        function procesarMensajeEnCelular(address, paquete) {
+            if (paquete.tipo === "RESPUESTA_REGISTRO") {
+                if (paquete.id === miIdentidad.id) {
+                    if (paquete.aprobado) {
+                        document.getElementById("cel-registro").classList.add("oculto");
+                        document.getElementById("cel-consola").classList.remove("oculto");
+                        document.getElementById("perfil-fijado-banner").innerHTML = `<strong>Usuario:</strong> ${miIdentidad.nombre} | <strong>Mesa:</strong> ${paquete.grupoReal}`;
+                        miIdentidad.grupo = paquete.grupoReal;
+                    } else {
+                        alert(paquete.motivo);
+                    }
+                }
+            }
+            if (paquete.tipo === "ESTADO_GLOBAL") {
+                // Sincronizar estado de la pizza en la pantalla del celular
+                porcionesPizza = paquete.porciones;
+                actualizarPizzaGrafica("mini-pizza-objetos", "mini-porcion", porcionesPizza);
+                document.getElementById("mini-texto-porciones").innerText = porcionesPizza + " / 35 Porciones";
+
+                if (paquete.fase > 0 && paquete.fase <= 3) {
+                    document.getElementById("contenedor-espera-celular").classList.add("oculto");
+                    document.getElementById("contenedor-votos-celular").classList.remove("oculto");
+                    if (paquete.reiniciarVotos) {
+                        document.getElementById("btn-voto-j").disabled = false;
+                        document.getElementById("btn-voto-m").disabled = false;
+                        document.getElementById("txt-voto-confirmado").classList.add("oculto");
+                    }
+                } else if (paquete.fase === 4) {
+                    document.getElementById("contenedor-votos-celular").classList.add("oculto");
+                    document.getElementById("contenedor-espera-celular").classList.remove("oculto");
+                    document.getElementById("contenedor-espera-celular").innerHTML = `<h3 style='color:var(--danger);'>Juego Concluido</h3><p>Revisa la pantalla del proyector para ver el debriefing academico.</p>`;
+                }
+            }
+            if (paquete.tipo === "CHAT") {
+                renderizarMensajeEnPantalla(paquete.autor, paquete.texto, "caja-mensajes-celular");
+            }
+        }
+
+
+        // ================= LOGICA DEL SERVIDOR (PROYECTOR) =================
+        function procesarMensajeEnServidor(address, paquete) {
+            if (paquete.tipo === "PETICION_REGISTRO") {
+                let grpSolicitado = paquete.grupo;
+                let nombresGruposExistentes = Object.keys(gruposRegistrados);
+
+                if (!nombresGruposExistentes.includes(grpSolicitado)) {
+                    if (nombresGruposExistentes.length >= 5) {
+                        let disponibles = nombresGruposExistentes.join(", ");
+                        bgt.send({ 
+                            tipo: "RESPUESTA_REGISTRO", 
+                            id: paquete.id, 
+                            aprobado: false, 
+                            motivo: "Se ha alcanzado el limite maximo de 5 mesas en el salon. Debes acoplarte e ingresar el nombre exacto de una mesa existente: " + disponibles 
+                        });
+                        return;
+                    } else {
+                        gruposRegistrados[grpSolicitado] = { comensales: [] };
+                    }
+                }
+
+                if (!listaEstudiantes.some(e => e.id === paquete.id)) {
+                    listaEstudiantes.push({ id: paquete.id, nombre: paquete.nombre, grupo: grpSolicitado, voto: null });
+                    bgt.send({ tipo: "RESPUESTA_REGISTRO", id: paquete.id, approved: true, aprobado: true, grupoReal: grpSolicitado });
+                    
+                    // Notificar el inventario actual de inmediato al nuevo conectado
+                    bgt.send({ tipo: "ESTADO_GLOBAL", fase: faseActual, porciones: porcionesPizza, reiniciarVotos: false });
+                    actualizarUIProyector();
+                }
+            }
+            if (paquete.tipo === "VOTO") {
+                let est = listaEstudiantes.find(e => e.id === paquete.id);
+                if (est && faseActual > 0) {
+                    est.voto = paquete.voto;
+                    actualizarUIProyector();
+                }
+            }
+            if (paquete.tipo === "CHAT") {
+                renderizarMensajeEnPantalla(paquete.autor, paquete.texto, "caja-mensajes-proyector");
+                bgt.send({ tipo: "CHAT", autor: paquete.autor, texto: paquete.texto });
+            }
+        }
+
+        function generarPizzaGrafica(idContenedor, clasePorcion, alturaO) {
+            const contenedorPizza = document.getElementById(idContenedor);
+            contenedorPizza.innerHTML = "";
+            let grados = 360 / 35;
+
+            for (let i = 0; i < 35; i++) {
+                let p = document.createElement("div");
+                p.className = clasePorcion;
+                p.id = idContenedor + "-slice-" + i;
+                p.style.transform = `rotate(${i * grados}deg)`;
+                if (i % 2 === 0) p.style.borderTopColor = "#fbbf24";
+                contenedorPizza.appendChild(p);
+            }
+        }
+
+        function actualizarPizzaGrafica(idContenedor, clasePorcion, porcionesRestantes) {
+            let porcionesAEliminar = 35 - porcionesRestantes;
+            for (let i = 0; i < 35; i++) {
+                let p = document.getElementById(idContenedor + "-slice-" + i);
+                if (p) {
+                    if (i < porcionesAEliminar) {
+                        p.classList.add("devorada");
+                    } else {
+                        p.classList.remove("devorada");
+                    }
+                }
+            }
+        }
+
+        function renderizarMensajeEnPantalla(autor, texto, idContenedor) {
+            let caja = document.getElementById(idContenedor);
+            if (!caja) return;
+            let m = document.createElement("div");
+            m.className = "msg";
+            m.innerHTML = `<span class="autor">${autor}:</span> <span>${texto}</span>`;
+            caja.appendChild(m);
+            caja.scrollTop = caja.scrollHeight;
+        }
+
+        function actualizarUIProyector() {
+            document.getElementById("contador-registro-vivo").innerText = listaEstudiantes.length;
+            
+            let contenedorBadges = document.getElementById("contenedor-badges-comensales");
+            contenedorBadges.innerHTML = "";
+            
+            for (let g in gruposRegistrados) { gruposRegistrados[g].comensales = []; }
+            let votosContados = 0;
+
+            listaEstudiantes.forEach(est => {
+                let badge = document.createElement("div");
+                badge.className = "badge-usuario";
+                badge.innerHTML = `${est.nombre} <span>${est.grupo}</span>`;
+                contenedorBadges.appendChild(badge);
+
+                if (gruposRegistrados[est.grupo]) {
+                    gruposRegistrados[est.grupo].comensales.push(est);
+                }
+                if (est.voto) votosContados++;
+            });
+
+            document.getElementById("total-votos-recibidos").innerText = votosContados;
+
+            let nombresGrupos = Object.keys(gruposRegistrados);
+            document.getElementById("nombres-grupos-visibles").innerText = nombresGrupos.length > 0 ? nombresGrupos.join(" | ") : "Ninguna";
+
+            if (listaEstudiantes.length >= 1 && faseActual === 0) {
+                let btn = document.getElementById("btn-avanzar-ronda");
+                btn.disabled = false;
+                btn.innerText = "Abrir Caja de Pizza (Iniciar Ronda 1)";
+            }
+
+            let tablaBody = document.getElementById("tabla-grupos-proyector");
+            tablaBody.innerHTML = "";
+
+            if (nombresGrupos.length === 0) {
+                tablaBody.innerHTML = `<tr><td colspan="3" style="color: var(--muted); text-align: center;">Esperando que los alumnos estructuren las mesas...</td></tr>`;
+                return;
+            }
+
+            nombresGrupos.forEach(nombreGrupo => {
+                let grp = gruposRegistrados[nombreGrupo];
+                let nombresIntegrantes = grp.comensales.map(c => c.nombre + (c.voto ? " (Listo)" : " (Pensando)")).join(", ");
+                
+                let totalGrupo = grp.comensales.length;
+                let votosListos = grp.comensales.filter(c => c.voto !== null).length;
+                
+                let celdaEstado = `<span style="color: var(--muted);">${votosListos} / ${totalGrupo} Votaron</span>`;
+                if (votosListos === totalGrupo && totalGrupo > 0) {
+                    celdaEstado = `<span style="color: var(--success); font-weight:bold;">Mesa Lista</span>`;
+                }
+
+                let fila = document.createElement("tr");
+                fila.innerHTML = `<td><strong>${nombreGrupo}</strong></td><td><span style="font-size:0.85rem;">${nombresIntegrantes || 'Sin integrantes'}</span></td><td>${celdaEstado}</td>`;
+                tablaBody.appendChild(fila);
+            });
+        }
+
+        function controlarFasesServidor() {
+            let btn = document.getElementById("btn-avanzar-ronda");
+            
+            if (faseActual === 0) {
+                faseActual = 1;
+                document.getElementById("txt-encabezado").innerText = "REPARTO RECURSIVO: RONDA 1";
+                document.getElementById("dilema-exposicion").innerHTML = "<strong>Reparto 1: Consumo Inicial Basal.</strong> Tienen las porciones sincronizadas en sus terminales. Cada miembro votara de forma secreta en su celular o PC. Si la mayoria de la mesa es 'Justo', la mesa consumira 5 porciones. Si la mayoria decide 'Comer de Mas', devoraran 8 porciones de la caja comun.";
+                btn.innerText = "Procesar y Cerrar Ronda 1";
+                bgt.send({ tipo: "ESTADO_GLOBAL", fase: 1, porciones: porcionesPizza, reiniciarVotos: true });
+                return;
+            }
+
+            if (faseActual === 1 || faseActual === 2) {
+                ejecutarCalculoMatematicoRonda();
+                bgt.send({ tipo: "ESTADO_GLOBAL", fase: faseActual, porciones: porcionesPizza, reiniciarVotos: false });
+
+                if (porcionesPizza <= 0) {
+                    finalizarJuegoInmediatamente(false);
+                    return;
+                }
+
+                faseActual++;
+                document.getElementById("txt-encabezado").innerText = "REPARTO RECURSIVO: RONDA " + faseActual;
+
+                if (faseActual === 2) {
+                    document.getElementById("dilema-exposicion").innerHTML = "<strong>Reparto 2: La Tragedia de los Comunes en Curso.</strong> Observen sus pantallas, el inventario cae. Negocien abiertamente mediante el chat global o a viva voz si desean evitar el colapso de la sesion.";
+                    btn.innerText = "Procesar y Cerrar Ronda 2";
+                    bgt.send({ tipo: "ESTADO_GLOBAL", fase: 2, porciones: porcionesPizza, reiniciarVotos: true });
+                } else if (faseActual === 3) {
+                    document.getElementById("dilema-exposicion").innerHTML = "<strong>Reparto 3: Sprint Final de Incentivos.</strong> El beneficio individual por acaparar comida se ha duplicado en el software. Quien traicione ahora duplicara energia, pero si la pizza llega a cero absoluto, la penalizacion eliminara los puntos de todos.";
+                    btn.innerText = "Finalizar Simulacion y Evaluar";
+                    bgt.send({ tipo: "ESTADO_GLOBAL", fase: 3, porciones: porcionesPizza, reiniciarVotos: true });
+                }
+                
+                listaEstudiantes.forEach(e => e.voto = null);
+                actualizarUIProyector();
+                return;
+            }
+
+            if (faseActual === 3) {
+                ejecutarCalculoMatematicoRonda();
+                bgt.send({ tipo: "ESTADO_GLOBAL", fase: 4, porciones: porcionesPizza, reiniciarVotos: false });
+                if (porcionesPizza <= 0) {
+                    finalizarJuegoInmediatamente(false);
+                } else {
+                    finalizarJuegoInmediatamente(true);
+                }
+            }
+        }
+
+        function ejecutarCalculoMatematicoRonda() {
+            let gastoTotalRonda = 0;
+
+            for (let nombreGrupo in gruposRegistrados) {
+                let grp = gruposRegistrados[nombreGrupo];
+                
+                let votosJusto = grp.comensales.filter(c => c.voto === 'J').length;
+                let votosMas = grp.comensales.filter(c => c.voto === 'M').length;
+
+                if (votosMas >= votosJusto && grp.comensales.length > 0) {
+                    gastoTotalRonda += 8;
+                } else if (grp.comensales.length > 0) {
+                    gastoTotalRonda += 5;
+                }
+            }
+
+            porcionesPizza = Math.max(0, porcionesPizza - gastoTotalRonda);
+            actualizarPizzaGrafica("pizza-proyector-objetos", "porcion", porcionesPizza);
+            document.getElementById("texto-porciones-proyector").innerText = porcionesPizza + " / 35 Porciones Disponibles";
+        }
+
+        function finalizarJuegoInmediatamente(exito) {
+            faseActual = 4;
+            const pantallaPrincipal = document.getElementById("vista-proyector");
+            if (exito) {
+                pantallaPrincipal.innerHTML = `
+                    <div style="background-color: #064e3b; padding: 35px; border-radius: 12px; text-align: center; border: 3px solid var(--success);">
+                        <h2>SIMULACION COMPLETADA: EQUILIBRIO ALCANZADO</h2>
+                        <p style="font-size: 1.1rem;">Sostenibilidad exitosa. Lograron preservar un remanente estrategico de ${porcionesPizza} porciones. Felicidades al ecosistema.</p>
+                        <hr style="border-color: var(--success); margin: 15px 0;">
+                        <p style="font-size:0.9rem; color:var(--muted);"><strong>Analisis Cognitivo:</strong> La confianza colectiva prevalecio sobre los incentivos individuales a corto plazo.</p>
+                    </div>`;
+            } else {
+                pantallaPrincipal.innerHTML = `
+                    <div style="background-color: #7f1d1d; padding: 35px; border-radius: 12px; text-align: center; border: 3px solid var(--danger);">
+                        <h2>SISTEMA COLAPSADO: RECURSO AGOTADO</h2>
+                        <p style="font-size: 1.1rem;">La pizza ha llegado a 0 porciones en esta iteracion. La avaricia de las mesas provoco una Caida de Infraestructura Global. Todos reciben 0 puntos.</p>
+                        <hr style="border-color: var(--danger); margin: 15px 0;">
+                        <p style="font-size:0.9rem; color:var(--muted);"><strong>Analisis Tecnico:</strong> Un ataque de saturacion por multiples nodos (Egoismo cooperativo) inutiliza cualquier recurso finito compartido.</p>
+                    </div>`;
+            }
+        }
+    </script>
+</body>
+</html>
